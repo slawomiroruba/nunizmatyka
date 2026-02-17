@@ -1,9 +1,32 @@
+<?php
+$id = $_GET['id'] ?? '';
+// Security: Use basename to prevent directory traversal
+$safeId = basename($id);
+$file = __DIR__ . '/data/items/' . $safeId . '.json';
+$item = [];
+$status = 'new';
+$itemFound = false;
+
+if ($safeId && file_exists($file)) {
+    $item = json_decode(file_get_contents($file), true);
+    $status = $item['status'] ?? 'new';
+    $itemFound = true;
+}
+
+$statusLabel = 'Nowy';
+if ($status === 'researching') $statusLabel = 'Trwa analiza AI...';
+if ($status === 'completed') $statusLabel = 'Zidentyfikowano';
+?>
 <!DOCTYPE html>
 <html lang="pl">
 <head>
     <meta charset="UTF-8">
     <meta name="viewport" content="width=device-width, initial-scale=1.0">
-    <title>Szczegóły Monety</title>
+    <?php if ($status === 'researching'): ?>
+        <meta http-equiv="refresh" content="5">
+        <script>console.log("Status: researching. Auto-refresh enabled.");</script>
+    <?php endif; ?>
+    <title>Szczegóły Monety<?php echo $itemFound ? ' - ' . htmlspecialchars($item['title'] ?? '') : ''; ?></title>
     <style>
         body { font-family: 'Segoe UI', Tahoma, Geneva, Verdana, sans-serif; max-width: 900px; margin: 0 auto; padding: 20px; background-color: #f4f4f9; }
         .back-link { display: inline-block; margin-bottom: 20px; text-decoration: none; color: #555; font-weight: bold; }
@@ -30,19 +53,9 @@
 
     <div class="container">
         <?php
-        $id = $_GET['id'] ?? '';
-        $file = __DIR__ . '/data/items/' . basename($id) . '.json';
-        
-        if (!file_exists($file)) {
+        if (!$itemFound) {
             echo "<h1>Nie znaleziono przedmiotu</h1>";
         } else {
-            $item = json_decode(file_get_contents($file), true);
-            
-            $status = $item['status'] ?? 'new';
-            $statusLabel = 'Nowy';
-            if ($status === 'researching') $statusLabel = 'Trwa analiza AI...';
-            if ($status === 'completed') $statusLabel = 'Zidentyfikowano';
-            
             echo "<div class='header'>";
             echo "<h1>" . htmlspecialchars($item['title'] ?? 'Bez tytułu') . "</h1>";
             echo "<div class='meta'>Dodano: " . ($item['created_at'] ?? 'Nieznana data') . " <span class='status-badge $status'>$statusLabel</span></div>";
@@ -66,7 +79,7 @@
             echo "</div>";
 
             // Research Results
-            if (!empty($item['research_notes'])) {
+            if (!empty($item['research_notes']) && is_array($item['research_notes'])) {
                 $notes = $item['research_notes'];
                 echo "<div class='section' style='background: #f9fbfd; padding: 15px; border-radius: 5px; border: 1px solid #e1e4e8;'>";
                 echo "<h2>Wyniki Analizy AI</h2>";
@@ -78,10 +91,10 @@
                 if (isset($notes['weight_standard'])) echo "<div class='label'>Specyfikacja:</div><div class='value'>{$notes['weight_standard']}</div>";
                 if (isset($notes['grade_estimation'])) echo "<div class='label'>Stan (ocena AI):</div><div class='value' style='color: #d63384; font-weight: 500;'>{$notes['grade_estimation']}</div>";
                 if (isset($notes['market_value_range'])) echo "<div class='label'>Wycena (PLN):</div><div class='value' style='color: #28a745; font-weight: bold; font-size: 1.1em;'>{$notes['market_value_range']}</div>";
-if (isset($notes['numista_url'])) echo "<div class='label'>Katalog Numista:</div><div class='value'><a href='{$notes['numista_url']}' target='_blank' style='color: #007bff; text-decoration: none;'>Otwórz stronę ↗</a></div>";
-echo "</div>"; // End grid
+                if (isset($notes['numista_url'])) echo "<div class='label'>Katalog Numista:</div><div class='value'><a href='{$notes['numista_url']}' target='_blank' style='color: #007bff; text-decoration: none;'>Otwórz stronę ↗</a></div>";
+                echo "</div>"; // End grid
 
-if (isset($notes['notes'])) {
+                if (isset($notes['notes'])) {
                     echo "<p style='margin-top: 15px; font-style: italic;'>" . htmlspecialchars($notes['notes']) . "</p>";
                 }
                 echo "</div>";
@@ -99,7 +112,7 @@ if (isset($notes['notes'])) {
                 echo "<p style='font-size: 0.9em; color: #666;'>Jeśli AI źle rozpoznało monetę lub chcesz spróbować ponownie po aktualizacji klucza:</p>";
                 echo "<form action='process.php' method='POST'>";
                 echo "<input type='hidden' name='action' value='reanalyze'>";
-                echo "<input type='hidden' name='id' value='" . htmlspecialchars($id) . "'>";
+                echo "<input type='hidden' name='id' value='" . htmlspecialchars($safeId) . "'>";
                 echo "<button type='submit' style='background: #6c757d; color: white; border: none; padding: 10px 15px; border-radius: 4px; cursor: pointer; font-size: 1em;'>↻ Ponów Analizę AI</button>";
                 echo "</form>";
                 echo "</div>";

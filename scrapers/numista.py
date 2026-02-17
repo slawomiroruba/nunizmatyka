@@ -59,7 +59,10 @@ class NumistaScraper:
             # submit_btn.click()
 
             print("Wysłano formularz. Czekam na przeładowanie...")
-            time.sleep(10) # Dłuższe oczekiwanie na reload
+            # Use explicit wait instead of sleep
+            WebDriverWait(self.driver, 20).until(
+                lambda d: any(x in d.page_source for x in ["signout.php", "My coins", "My dashboard", "Log out", "Incorrect login"])
+            )
 
             # Sprawdź czy jesteśmy zalogowani
             # Szukamy elementu, który widzi tylko zalogowany user, np. "My account" lub link do wylogowania

@@ -15,19 +15,7 @@ from dotenv import load_dotenv
 load_dotenv(CONFIG_FILE)
 
 def load_api_key():
-    if not os.path.exists(CONFIG_FILE):
-        print(f"DEBUG: Config file not found at {CONFIG_FILE}")
-        return None
-    with open(CONFIG_FILE, 'r') as f:
-        for line in f:
-            if line.startswith('GOOGLE_API_KEY='):
-                try:
-                    key = line.strip().split('=', 1)[1]
-                    if key and "TWÓJ_KLUCZ" not in key:
-                        return key.strip()
-                except IndexError:
-                    pass
-    return None
+    return os.getenv("GOOGLE_API_KEY")
 
 # Initial Setup
 if len(sys.argv) < 2:

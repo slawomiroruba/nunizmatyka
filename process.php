@@ -5,8 +5,8 @@
 $uploadDir = __DIR__ . '/uploads/';
 $dataDir = __DIR__ . '/data/items/';
 
-if (!file_exists($uploadDir)) mkdir($uploadDir, 0777, true);
-if (!file_exists($dataDir)) mkdir($dataDir, 0777, true);
+if (!file_exists($uploadDir)) mkdir($uploadDir, 0755, true);
+if (!file_exists($dataDir)) mkdir($dataDir, 0755, true);
 
 if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['action'] === 'add_item') {
     
@@ -20,6 +20,15 @@ if ($_SERVER['REQUEST_METHOD'] === 'POST' && isset($_POST['action']) && $_POST['
         foreach ($_FILES['images']['name'] as $key => $imageName) {
             $tmpName = $_FILES['images']['tmp_name'][$key];
             if ($tmpName && is_uploaded_file($tmpName)) {
+                // Security: Verify MIME type
+                $finfo = new finfo(FILEINFO_MIME_TYPE);
+                $mime = $finfo->file($tmpName);
+                $allowedMimeTypes = ['image/jpeg', 'image/png', 'image/webp'];
+
+                if (!in_array($mime, $allowedMimeTypes)) {
+                    continue; // Skip invalid files
+                }
+
                 $ext = pathinfo($imageName, PATHINFO_EXTENSION);
                 $newFilename = $itemId . '_' . ($key + 1) . '.' . $ext;
                 $targetPath = $uploadDir . $newFilename;
