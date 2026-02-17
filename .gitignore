@@ -1,0 +1,28 @@
+# Python
+__pycache__/
+*.pyc
+*.pyo
+*.pyd
+
+# Environment variables
+config.env
+.env
+.idea
+.vscode
+
+# Data (except example)
+data/items/*
+!data/items/coin_69939e6402b4e.json
+
+# Uploads (except example)
+uploads/*
+!uploads/coin_69939e6402b4e_1.jpg
+
+# Debug and Logs
+debug_*.html
+debug_*.png
+*.log
+
+# Sensitive or generated
+*.db
+*.sqlite3
